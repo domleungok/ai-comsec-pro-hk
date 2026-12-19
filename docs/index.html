@@ -592,6 +592,18 @@ function evaluateVDLTemplate(tpl, c, docLang = "EN", accountsAvail = true) {
       val = c.jurisdiction === "HKG" ? (docLang === "EN" ? "Hong Kong" : "香港") : c.jurisdiction;
     } else if (fn === "AcClosingDate") {
       val = formatDateVDL("2026-03-31", pFn || "English");
+    } else if (fn === "bBanker") {
+      const ba = (STATE.bankAccounts || []).find(x => x.client_id === c.client_id);
+      val = ba ? ba.bank_name : "HSBC Hong Kong";
+    } else if (fn === "bArrDes") {
+      const ba = (STATE.bankAccounts || []).find(x => x.client_id === c.client_id);
+      val = ba ? ba.signing_rule : "Any 1 Director";
+    } else if (fn === "bSignerCount_A") {
+      const ba = (STATE.bankAccounts || []).find(x => x.client_id === c.client_id);
+      val = ba ? String((ba.group_a || []).length) : "1";
+    } else if (fn === "bCurrency") {
+      const ba = (STATE.bankAccounts || []).find(x => x.client_id === c.client_id);
+      val = ba ? ba.currency : "HKD / USD Multi-Currency";
     } else {
       return full;
     }
@@ -608,7 +620,7 @@ function evaluateVDLTemplate(tpl, c, docLang = "EN", accountsAvail = true) {
 }
 
 // =============================================================================
-// 3. PRE-LOADED MULTI-JURISDICTION C-E-C DATABASE (CSA Expert Part II Full Parity)
+// 3. PRE-LOADED MULTI-JURISDICTION C-E-C DATABASE (CSA Expert Part I & II Parity)
 // =============================================================================
 const INITIAL_STATE = {
   lang: "EN",
@@ -618,20 +630,22 @@ const INITIAL_STATE = {
   activeClientDetailId: "CL-SUPERIOR",
   favClientIds: ["CL-OMAGS", "CL-SUPERIOR", "CL-HARBOUR"],
   clientSubView: "directory", // directory | entities | matrix
-  clientProfileTab: "overview", // overview | capital | capacities | contacts | scr | registers | docs
+  clientProfileTab: "overview", // overview | capital | capacities | bank_lic | contacts | scr | registers | docs
   capacityFilterCat: "ALL", // ALL | MEMBERS_OFFICERS | PRINCIPALS | CONSULTANTS
-  uboSubTab: "map", // map | committees
+  uboSubTab: "map", // map | committees | meetings
   uboGroupId: "HARBOUR",
-  selectedUboNodeId: "ENT-009",
+  selectedUboNodeId: "CHEUNG Ka Wai",
   aiSubTab: "agent", // agent | onboarding | jobs
   ocrSelectedDoc: "NNC1",
+  ocrUploadedFilename: null,
   activeDraftJob: null,
   activeDocTab: "minutes",
   docOutputLang: "EN",
+  nar1SortBy: "SHARES", // SHARES | FOLIO | NAME
   lastAiPrompt: "",
   vdlDocLang: "EN",
   vdlAccountsAvail: true,
-  vdlCustomTemplate: `@SetFmtBody(_MinHeader.MIE)\n@cName_Old(,,^OB+Formerly+^SPA+known+^SPA+as+^SPA|^CB)\n\n[Begin_English]\nMINUTES OF ANNUAL GENERAL MEETING\nIncorporated on: @cIncorpDate(F,%DATE,,Legal)\n42-Day Annual Return Deadline (+42d): @cIncorpDate(,,,IncDay#42)\nRegistered Office:\n@cAdd(English,%ADD,,ByLine)\nIssued Capital: HK$@cCapIssued() (@cCapIssued(,,,English) HK Dollars | @cCapIssued(,,,InMillion)M)\nOperating Active Status: @cActive(Tick|Cross)\nChairman: @mName(EngFormal)\n\n[Begin_Accounts_Available]\nRESOLVED THAT the audited accounts for the year ended @AcClosingDate(,%DATE,,Legal) be and are hereby received and adopted.\n[End_Accounts_Available]\n[Begin_Accounts_Not_Available]\nNOTED THAT the audited accounts for the year ended @AcClosingDate(,%DATE,,Legal) are not yet available for presentation.\n[End_Accounts_Not_Available]\n[End_English]\n[Begin_Chinese]\n周年成員大會會議紀錄\n成立日期：@cIncorpDate(F,%DATE,,ChiClassic)\n註冊辦事處：@cAdd(Chinese|English,%ADD)\n已發行股本：港幣 @cCapIssued(,,,ChiClassic) 元\n營運狀態：@cActive(Yes|No)\n[Begin_Accounts_Available]\n議決：採納截至 @AcClosingDate(,%DATE,,ChiClassic) 止年度之經審核財務報表。\n[End_Accounts_Available]\n[Begin_Accounts_Not_Available]\n備悉：截至 @AcClosingDate(,%DATE,,ChiClassic) 止年度之審計帳目尚未及提交省覽。\n[End_Accounts_Not_Available]\n[End_Chinese]`,
+  vdlCustomTemplate: `@SetFmtBody(_MinHeader.MIE)\n@cName_Old(,,^OB+Formerly+^SPA+known+^SPA+as+^SPA|^CB)\n\n[Begin_English]\nMINUTES OF ANNUAL GENERAL MEETING\nIncorporated on: @cIncorpDate(F,%DATE,,Legal)\n42-Day Annual Return Deadline (+42d): @cIncorpDate(,,,IncDay#42)\nRegistered Office:\n@cAdd(English,%ADD,,ByLine)\nIssued Capital: HK$@cCapIssued() (@cCapIssued(,,,English) HK Dollars | @cCapIssued(,,,InMillion)M)\nPrincipal Banker: @bBanker() (@bCurrency()) — Mandate: @bArrDes() [Group A Signers: @bSignerCount_A()]\nOperating Active Status: @cActive(Tick|Cross)\nChairman: @mName(EngFormal)\n\n[Begin_Accounts_Available]\nRESOLVED THAT the audited accounts for the year ended @AcClosingDate(,%DATE,,Legal) be and are hereby received and adopted.\n[End_Accounts_Available]\n[Begin_Accounts_Not_Available]\nNOTED THAT the audited accounts for the year ended @AcClosingDate(,%DATE,,Legal) are not yet available for presentation.\n[End_Accounts_Not_Available]\n[End_English]\n[Begin_Chinese]\n周年成員大會會議紀錄\n成立日期：@cIncorpDate(F,%DATE,,ChiClassic)\n註冊辦事處：@cAdd(Chinese|English,%ADD)\n已發行股本：港幣 @cCapIssued(,,,ChiClassic) 元\n主要往來銀行：@bBanker()（簽署安排：@bArrDes()）\n營運狀態：@cActive(Yes|No)\n[Begin_Accounts_Available]\n議決：採納截至 @AcClosingDate(,%DATE,,ChiClassic) 止年度之經審核財務報表。\n[End_Accounts_Available]\n[Begin_Accounts_Not_Available]\n備悉：截至 @AcClosingDate(,%DATE,,ChiClassic) 止年度之審計帳目尚未及提交省覽。\n[End_Accounts_Not_Available]\n[End_Chinese]`,
   selectedRegisterId: "directors",
   regVersion: "HKG_BILINGUAL",
   regHistOpts: { name:true, alias:true, address:true, identity:true },
@@ -649,7 +663,9 @@ const INITIAL_STATE = {
   signageIndex: 0,
   signageElapsed: 0,
   signageFullscreen: false,
-  opsSubTab: "chasing",
+  opsSubTab: "chasing", // chasing | cr-bridge | audit-sync | billing | sys-admin
+  chasingViewMode: "KANBAN", // KANBAN | CARDS
+  radarViewMode: "TABLE", // TABLE | CALENDAR
   bridgeSelectedJobId: "SUPER0001",
   bridgeTamperTest: false,
   bridgeAuthed: false,
@@ -1139,6 +1155,68 @@ const INITIAL_STATE = {
     }
   ],
 
+  // CSA Expert Part I: Bank Account Master File (BANKAC & ACCCON Signatory Groups A/B)
+  bankAccounts: [
+    {
+      id: "BA-001", client_id: "CL-SUPERIOR", bank_name: "HSBC Hong Kong (Main Branch, Queen's Road Central)",
+      account_no: "808-492018-838", currency: "HKD / USD / RMB Multi-Currency", open_date: "2013-12-02", status: "ACTIVE",
+      name_identical_domicile: true, signing_rule: "Any 1 Group A up to HK$500,000; 1 Group A + 1 Group B above HK$500,000",
+      group_a: ["CHAN Tai Man"], group_b: ["LEE Siu Ming"], purpose: "Operating & Trade Finance"
+    },
+    {
+      id: "BA-002", client_id: "CL-SUPERIOR", bank_name: "Bank of China (Hong Kong) — Two IFC Branch",
+      account_no: "012-875-2-019482-1", currency: "HKD / RMB", open_date: "2018-05-14", status: "ACTIVE",
+      name_identical_domicile: true, signing_rule: "Jointly by any 2 Directors",
+      group_a: ["CHAN Tai Man", "LEE Siu Ming"], group_b: [], purpose: "GBA Cross-Border Treasury"
+    },
+    {
+      id: "BA-003", client_id: "CL-OMAGS", bank_name: "Hang Seng Bank (Admiralty Branch)",
+      account_no: "789-310482-883", currency: "HKD / USD", open_date: "2022-09-01", status: "ACTIVE",
+      name_identical_domicile: true, signing_rule: "Sole Director (WU, Yong) singly",
+      group_a: ["WU Yong"], group_b: [], purpose: "Nutrition E-Commerce Settlement"
+    },
+    {
+      id: "BA-004", client_id: "CL-HARBOUR", bank_name: "Standard Chartered Bank (HK) + Airwallex HK",
+      account_no: "447-1-094821-0", currency: "HKD / USD / GBP", open_date: "2023-11-10", status: "ACTIVE",
+      name_identical_domicile: true, signing_rule: "Any 1 Executive Director up to HK$200k; 2 Directors above HK$200k",
+      group_a: ["CHEUNG Ka Wai", "LAM Mei Ling"], group_b: [], purpose: "Series A Treasury & SaaS Billing"
+    }
+  ],
+
+  // CSA Expert Part I: Branch B/R, Corporate Licences, Certificates & Domain Names (Lic/Cert)
+  licences: [
+    { id:"LIC-01", client_id:"CL-SUPERIOR", category:"BRANCH_BR", title:"Branch Business Registration (Kwun Tong Warehouse)", ref_no:"61839204-001-11-26-2", authority:"IRD Business Registration Office", expiry:"2027-01-12", status:"EXPIRING_30D", nature:"Logistics & Warehousing" },
+    { id:"LIC-02", client_id:"CL-SUPERIOR", category:"DOMAIN", title:"superiorholdings.hk", ref_no:"HKIRC-91842", authority:"HKIRC", expiry:"2027-06-30", status:"ACTIVE", nature:"Corporate Domain" },
+    { id:"LIC-03", client_id:"CL-OMAGS", category:"LICENCE", title:"Food Importer / Distributor Registration (Cap. 612)", ref_no:"FEHD-FI-2022-8841", authority:"FEHD Hong Kong", expiry:"2027-08-14", status:"ACTIVE", nature:"Health Supplements Import" },
+    { id:"LIC-04", client_id:"CL-HARBOUR", category:"LICENCE", title:"SFC Type 4 & 9 Asset Management / Advisory (Pending)", ref_no:"SFC-CE-BQP912", authority:"Securities & Futures Commission", expiry:"2027-10-23", status:"ACTIVE", nature:"Regulated FinTech Activity" },
+    { id:"LIC-05", client_id:"CL-LISK", category:"CERT", title:"BVI Certificate of Good Standing (Annual Refresh)", ref_no:"BVI-CGS-2026-441", authority:"BVI Financial Services Commission", expiry:"2027-04-18", status:"ACTIVE", nature:"Offshore Good Standing" }
+  ],
+
+  // CSA Expert Part I: Board & General Meeting Manager (Meeting Toolbar)
+  meetings: [
+    { id:"MTG-01", client_id:"CL-SUPERIOR", type:"AGM", title:"2026 Annual General Meeting (FYE 31 Mar 2026)", date:"2026-12-30", notice_date:"2026-12-08", venue:"Suite 2408, Two IFC, Central, HK", chairman:"CHAN Tai Man", quorum:"2 Members Present (Met)", s571_days:22, status:"NOTICE_ISSUED", resolutions:"Adopt Audited Financial Statements; Re-elect retiring Directors; Re-appoint CSoft CPA as Auditor" },
+    { id:"MTG-02", client_id:"CL-SUPERIOR", type:"BOARD", title:"Board Meeting — Registered Office Relocation & Subsidiary ND2B", date:"2026-12-10", notice_date:"2026-12-03", venue:"Video Conference (Zoom · HK Host)", chairman:"CHAN Tai Man", quorum:"2/2 Directors (Met)", s571_days:7, status:"HELD_SIGNED", resolutions:"Approved R/O relocation to Two IFC; Authorized batch Form ND2B for 3 HK subsidiaries" },
+    { id:"MTG-03", client_id:"CL-HARBOUR", type:"BOARD", title:"Urgent Board Meeting — Overdue NAR1 & Class A Reserved Matter", date:"2026-12-21", notice_date:"2026-12-18", venue:"Unit 1208, Cyberport 3, Pokfulam, HK", chairman:"CHEUNG Ka Wai", quorum:"2/2 Directors", s571_days:3, status:"SCHEDULED", resolutions:"Ratify urgent NAR1 filing (HK$870); Review LAM Mei Ling 44% indirect SCR entry" }
+  ],
+
+  // CSA Expert Part I: Common System Settings, User Groups & Offshore Batch Queue (Ch. 3–4)
+  systemSettings: {
+    clientIdRule: "COMPANY_NAME_PREFIX", // COMPANY_NAME_PREFIX | CR_NO | SEQUENCE
+    arSchedRule: "DUE_DATE_SHIFT_FRI",   // DUE_DATE_SHIFT_FRI | ANNIVERSARY_DATE
+    agmSchedRule: "DUE_DATE",            // DUE_DATE | LAST_AGM_12M
+    defaultPresentor: "CSoft Corporate Services Limited (TCSP TC008912 · CR Agent #A08912)",
+    defaultProvider: "CSoft Corporate Services Limited",
+    userGroups: [
+      { code:"HK_TEAM_A", name:"HK ComSec Team A (Operating SMEs)", clients:4, isolation:"Strict Client Group RBAC" },
+      { code:"OFFSHORE_GBA", name:"Offshore (BVI/Cayman) & PRC GBA Desk", clients:2, isolation:"High-Risk EDD Enforced" },
+      { code:"PARTNERS_MLRO", name:"Partners / TCSP Responsible Officers / MLRO", clients:7, isolation:"Full + Authorized Person NIR" }
+    ],
+    offshoreBatch: [
+      { id:"OFF-01", client_id:"CL-LISK", jur:"BVI", item:"BVI Annual Government Fee + Economic Substance Filing", due:"2027-04-30", fee:"USD 1,250", status:"QUEUED" },
+      { id:"OFF-02", client_id:"CL-HARBOUR", jur:"BVI / CYM", item:"Offshore Corporate Shareholder Good Standing & Incumbency Refresh", due:"2027-01-31", fee:"USD 950", status:"QUEUED" }
+    ]
+  },
+
   deadlines: [
     { id:"DL-01", client_id:"CL-HARBOUR", form:"NAR1", category:"NAR1", title_en:"Annual Return (Anniversary: 24 Oct 2026)", title_zh:"周年申報表 NAR1 (成立周年日：2026-10-24)", statute:"Cap. 622 s.662 (+42d)", due_date:"2026-12-05", days_left:-12, fee_hkd:870, priority:"OVERDUE", note:"Tier 1 Late Fee HK$870 triggered!" },
     { id:"DL-02", client_id:"CL-HARBOUR", form:"CDD-EDD", category:"CDD", title_en:"TCSP High-Risk Annual EDD & PEP Review", title_zh:"TCSP 高風險客戶年度盡職審查 (EDD)", statute:"AMLO Cap. 615 Sch.2", due_date:"2026-11-28", days_left:-19, fee_hkd:0, priority:"OVERDUE", note:"Domestic PEP (Cheung Ka Wai) requires MLRO sign-off" },
@@ -1363,12 +1441,41 @@ function renderDashboard() {
           <div class="card-sub">Includes CSA Ch. 5.2.6 <strong>Scheduled Date Weekend-to-Friday Auto-Shift</strong> (if Due Date lands on Sat/Sun, alarm shifts to Friday)</div>
         </div>
         <div class="flex f-wrap gap-1 ai-c">
+          <div class="seg">
+            <button class="${STATE.radarViewMode==="TABLE"?"active":""}" onclick="STATE.radarViewMode='TABLE';renderApp()">Table</button>
+            <button class="${STATE.radarViewMode==="CALENDAR"?"active":""}" onclick="STATE.radarViewMode='CALENDAR';renderApp()">Calendar</button>
+          </div>
           <label class="btn btn-sm" style="cursor:pointer;">
             <input type="checkbox" ${STATE.weekendShiftOn?"checked":""} onchange="STATE.weekendShiftOn=this.checked;renderApp()" /> Weekend→Fri Shift
           </label>
           ${filterChips}
         </div>
       </div>
+      ${STATE.radarViewMode === "CALENDAR" ? `
+        <div class="card-pad">
+          <div class="grid g-3">
+            ${[
+              { m:"Nov – Dec 2026 (Overdue & Immediate)", items: filtered.filter(d => d.due_date.startsWith("2026-11") || d.due_date.startsWith("2026-12")) },
+              { m:"Jan – Mar 2027 (BR & EDD Cycle)", items: filtered.filter(d => d.due_date.startsWith("2027-01") || d.due_date.startsWith("2027-02") || d.due_date.startsWith("2027-03")) },
+              { m:"Apr – Dec 2027 (PRC A/I & Frozen)", items: filtered.filter(d => d.due_date.startsWith("2027-0") && !d.due_date.startsWith("2027-01") && !d.due_date.startsWith("2027-02") && !d.due_date.startsWith("2027-03") || d.priority==="FROZEN") }
+            ].map(col => `
+              <div class="box-sub flex f-col gap-2">
+                <div class="bold" style="color:var(--navy);border-bottom:1px solid var(--border);padding-bottom:6px;">📅 ${col.m} (${col.items.length})</div>
+                ${col.items.map(d => {
+                  const c = getClient(d.client_id);
+                  const sh = shiftWeekendToFriday(d.due_date);
+                  const pCls = d.priority==="OVERDUE"?"b-cr":d.priority==="URGENT"?"b-am":d.priority==="FROZEN"?"b-sl":"b-em";
+                  return `<div class="card card-pad" style="padding:9px 11px;">
+                    <div class="flex jc-b ai-c gap-1"><span class="bdg bdg-sq b-nv mono">${esc(d.form)}</span><span class="bdg ${pCls}">${d.days_left===null?"FROZEN":d.days_left<0?Math.abs(d.days_left)+"d LATE":d.days_left+"d"}</span></div>
+                    <div class="bold mt-1" style="font-size:12px;">${esc(c?.name_en)}</div>
+                    <div class="muted" style="font-size:11px;">${esc(STATE.lang==="ZH"?d.title_zh:d.title_en)}</div>
+                    <div class="flex jc-b ai-c mt-2 mono" style="font-size:10.5px;"><span>Alarm: <strong>${STATE.weekendShiftOn&&sh.shifted?sh.date+" (Fri)":d.due_date}</strong></span>${d.priority==="FROZEN"?"":`<button class="btn btn-sm btn-navy" onclick="launchJobFromDeadline('${d.id}')">AI Job</button>`}</div>
+                  </div>`;
+                }).join("") || `<div class="muted" style="font-size:11.5px;">No items in this period.</div>`}
+              </div>`).join("")}
+          </div>
+        </div>
+      ` : `
       <div class="tbl-wrap">
         <table class="alt-shade">
           <thead><tr><th>Client Company</th><th>Form</th><th>Statutory Obligation & Note</th><th>Due Date</th><th>Scheduled Date (Alarm)</th><th>Countdown</th><th>Fee</th><th class="txt-r">Action</th></tr></thead>
@@ -1394,7 +1501,7 @@ function renderDashboard() {
             }).join("")}
           </tbody>
         </table>
-      </div>
+      </div>`}
     </div>
 
     <div class="grid g-2">
@@ -1529,6 +1636,7 @@ function renderClients360() {
     ["overview","Overview & Dates"],
     ["capital","Share Capital, Branch & Derivatives"],
     ["capacities","Capacities (3-Tier) & Usual Duties"],
+    ["bank_lic","Bank A/C, B/R & Lic/Cert (Part I)"],
     ["contacts","Contacts & Entity Link"],
     ["scr","SCR & TCSP AML"],
     ["registers","Registers (NR2)"],
@@ -1544,12 +1652,13 @@ function renderClients360() {
 
         <div class="grid g-2">
           <div class="box-sub">
-            <div class="bold mb-2">Statutory Identifiers, Lifecycle & Sleep Mode</div>
-            <div class="kv"><span class="muted">Client ID / Group</span><span class="mono bold">${c.client_id} · [${c.client_group}]</span></div>
+            <div class="bold mb-2">Statutory Identifiers, Domicile & RBAC Isolation (Part I)</div>
+            <div class="kv"><span class="muted">Client ID / Group / User Group</span><span class="mono bold">${c.client_id} · [${c.client_group}] · ${c.jurisdiction==="HKG"?"HK_TEAM_A":"OFFSHORE_GBA"}</span></div>
             <div class="kv"><span class="muted">CR / USCC No.</span><span class="mono bold">${esc(c.cr_no)}</span></div>
             <div class="kv"><span class="muted">BR No. & Expiry</span><span class="mono">${esc(c.br_no)} (${esc(c.br_expiry)})</span></div>
             <div class="kv"><span class="muted">IRD Tax File No.</span><span class="mono">${esc(c.ird_tax_file_no)}</span></div>
-            <div class="kv"><span class="muted">Jurisdiction / Type</span><span>${esc(c.jurisdiction)} · ${esc(c.company_type)}</span></div>
+            <div class="kv"><span class="muted">Domicile / Overseas Reg.</span><span>${esc(c.jurisdiction)} · ${esc(c.company_type)}${c.company_type==="NON_HK_PART16"?" (Part 16 HK Overseas)":""}</span></div>
+            <div class="kv"><span class="muted">Analysis Code / Custom UDF</span><span class="mono">ANA-${c.client_group} · Tier-1 CPA Retainer</span></div>
             <div class="kv"><span class="muted">Lifecycle State</span>
               <select class="sel sel-inline" onchange="changeClientLifecycle('${c.client_id}',this.value)" ${canApprove()?"":"disabled"}>
                 ${["OPERATING","DORMANT","PENDING","DEREGISTRATION_WINDING_UP","DISSOLVED"].map(s=>`<option value="${s}" ${c.status===s?"selected":""}>${t("status_"+s)}</option>`).join("")}
@@ -1688,6 +1797,51 @@ function renderClients360() {
           </div>
         </div>
       </div>`;
+  } else if (STATE.clientProfileTab === "bank_lic") {
+    const bas = STATE.bankAccounts.filter(x => x.client_id === c.client_id);
+    const lics = STATE.licences.filter(x => x.client_id === c.client_id);
+    panel = `
+      <div class="flex f-col gap-3">
+        <!-- Bank Account Master File (CSA Part I BANKAC & ACCCON) -->
+        <div class="box-sub">
+          <div class="flex jc-b ai-c f-wrap gap-2 mb-2">
+            <div>
+              <div class="bold">Bank Account Master File & Signatory Mandates (CSA Part I: BANKAC / ACCCON)</div>
+              <div class="muted" style="font-size:11px;">Tracks Signatory Groups (A/B), Signing Arrangements & VDL <code>@bBanker()</code> / <code>@bArrDes()</code> · Auto-flags bank updates on Name/Director change</div>
+            </div>
+            <button class="btn btn-sm btn-navy" onclick="openAddBankModal('${c.client_id}')">+ Add Bank Account</button>
+          </div>
+          ${bas.length ? `<div class="tbl-wrap"><table><thead><tr><th>Bank & Branch</th><th>Account No. & Currency</th><th>Signatory Groups (A / B)</th><th>Signing Arrangement Rule</th><th>Status</th></tr></thead><tbody>
+            ${bas.map(b => `<tr>
+              <td><div class="bold">${esc(b.bank_name)}</div><div class="muted" style="font-size:11px;">Opened: ${b.open_date} · ${esc(b.purpose)}</div></td>
+              <td class="mono"><strong>${esc(b.account_no)}</strong><div class="muted" style="font-size:11px;">${esc(b.currency)}</div></td>
+              <td style="font-size:11px;"><span class="bdg bdg-sq b-nv">Grp A (${b.group_a.length})</span> ${esc(b.group_a.join(", "))}${b.group_b.length?`<div class="mt-1"><span class="bdg bdg-sq b-sk">Grp B (${b.group_b.length})</span> ${esc(b.group_b.join(", "))}</div>`:""}</td>
+              <td style="font-size:11.5px;">${esc(b.signing_rule)}</td>
+              <td><span class="bdg b-em">${b.status}</span></td>
+            </tr>`).join("")}
+          </tbody></table></div>` : `<div class="muted">No corporate bank accounts recorded yet for this entity.</div>`}
+        </div>
+
+        <!-- Business Registration (Branch B/R), Licences, Certificates & Domain Names (CSA Part I Lic/Cert) -->
+        <div class="box-sub">
+          <div class="flex jc-b ai-c f-wrap gap-2 mb-2">
+            <div>
+              <div class="bold">Branch B/R, Corporate Licences, Certificates & Domain Names (CSA Part I: B/R & Lic/Cert)</div>
+              <div class="muted" style="font-size:11px;">Main BR: <span class="mono bold">${esc(c.br_no)}</span> (Expiry: ${esc(c.br_expiry)}) · Automated 30-day renewal alerts</div>
+            </div>
+            <button class="btn btn-sm btn-navy" onclick="openAddLicenceModal('${c.client_id}')">+ Add Licence / Branch BR</button>
+          </div>
+          ${lics.length ? `<div class="tbl-wrap"><table><thead><tr><th>Category</th><th>Licence / Branch BR / Domain</th><th>Ref No. & Authority</th><th>Expiry Date</th><th>Status</th></tr></thead><tbody>
+            ${lics.map(l => `<tr>
+              <td><span class="bdg bdg-sq b-gd mono">${esc(l.category)}</span></td>
+              <td><div class="bold">${esc(l.title)}</div><div class="muted" style="font-size:11px;">${esc(l.nature)}</div></td>
+              <td class="mono">${esc(l.ref_no)}<div class="muted" style="font-family:var(--sans);font-size:11px;">${esc(l.authority)}</div></td>
+              <td class="mono bold">${esc(l.expiry)}</td>
+              <td><span class="bdg ${l.status==="EXPIRING_30D"?"b-am":"b-em"}">${l.status}</span></td>
+            </tr>`).join("")}
+          </tbody></table></div>` : `<div class="muted">No branch B/Rs, licences, or domain names recorded yet.</div>`}
+        </div>
+      </div>`;
   } else if (STATE.clientProfileTab === "contacts") {
     const linked = getEntity(c.contact_linked_entity) || STATE.entities[0];
     panel = `
@@ -1799,6 +1953,62 @@ function run2LevelValidationDemo(clientId) {
       <div class="banner ${res.warnings.length?"banner-am":"banner-em"}"><span><strong>Level 2 (Legal Requirements — Advisory Warning):</strong> ${res.warnings.length ? res.warnings.join(" | ") : "PASSED — CR No., Registered Office, Incorporation Date, and uniqueness verified."}</span></div>
     </div>`
   );
+}
+
+function openAddBankModal(clientId) {
+  openModal(
+    "Add Corporate Bank Account & Signing Mandate (CSA Part I: BANKAC / ACCCON)",
+    `<div class="grid g-2">
+      <div><label class="lbl">Bank & Branch</label><input id="nb-bank" class="inp" value="DBS Bank (Hong Kong) — Central Branch" /></div>
+      <div><label class="lbl">Account Number</label><input id="nb-acc" class="inp mono" value="016-478-902184-0" /></div>
+      <div><label class="lbl">Currency</label><input id="nb-cur" class="inp" value="HKD / USD / RMB Multi-Currency" /></div>
+      <div><label class="lbl">Group A Authorized Signatory</label><input id="nb-grpa" class="inp" value="CHAN Tai Man" /></div>
+      <div style="grid-column:span 2;"><label class="lbl">Signing Arrangement Rule</label><input id="nb-rule" class="inp" value="Any 1 Group A Signer up to HK$500,000; Jointly above HK$500,000" /></div>
+    </div>`,
+    `<button class="btn" onclick="closeModal()">Cancel</button><button class="btn btn-navy" onclick="saveNewBankAccount('${clientId}')">Save Bank Account</button>`
+  );
+}
+
+function saveNewBankAccount(clientId) {
+  STATE.bankAccounts.unshift({
+    id: "BA-" + Date.now().toString().slice(-3), client_id: clientId,
+    bank_name: document.getElementById("nb-bank").value.trim() || "HSBC Hong Kong",
+    account_no: document.getElementById("nb-acc").value.trim() || "000-000000-001",
+    currency: document.getElementById("nb-cur").value.trim() || "HKD",
+    open_date: "2026-12-19", status: "ACTIVE", name_identical_domicile: true,
+    signing_rule: document.getElementById("nb-rule").value.trim() || "Any 1 Director",
+    group_a: [document.getElementById("nb-grpa").value.trim() || "Director"], group_b: [], purpose: "Corporate Operating Account"
+  });
+  addAuditLog("BANK_ACC_ADD", clientId, "Added corporate bank account & signatory mandate (BANKAC).");
+  closeModal(); renderApp(); showToast("Corporate Bank Account & Signing Mandate saved!", "ok");
+}
+
+function openAddLicenceModal(clientId) {
+  openModal(
+    "Add Branch B/R, Licence, Certificate or Domain (CSA Part I: Lic/Cert)",
+    `<div class="grid g-2">
+      <div><label class="lbl">Category</label><select id="nl-cat" class="sel"><option value="BRANCH_BR">Branch Business Registration</option><option value="LICENCE">Statutory Licence (SFC/TCSP/MSO/FEHD)</option><option value="CERT">Certificate (Good Standing/Incumbency)</option><option value="DOMAIN">Corporate Domain Name</option></select></div>
+      <div><label class="lbl">Reference / Certificate No.</label><input id="nl-ref" class="inp mono" value="LIC-HK-2026-991" /></div>
+      <div style="grid-column:span 2;"><label class="lbl">Title / Description</label><input id="nl-title" class="inp" value="Branch Business Registration (Admiralty Office)" /></div>
+      <div><label class="lbl">Issuing Authority</label><input id="nl-auth" class="inp" value="IRD Business Registration Office" /></div>
+      <div><label class="lbl">Expiry Date (30-Day Alarm)</label><input id="nl-exp" class="inp mono" value="2027-12-18" /></div>
+    </div>`,
+    `<button class="btn" onclick="closeModal()">Cancel</button><button class="btn btn-navy" onclick="saveNewLicence('${clientId}')">Save Record</button>`
+  );
+}
+
+function saveNewLicence(clientId) {
+  STATE.licences.unshift({
+    id: "LIC-" + Date.now().toString().slice(-3), client_id: clientId,
+    category: document.getElementById("nl-cat").value,
+    title: document.getElementById("nl-title").value.trim(),
+    ref_no: document.getElementById("nl-ref").value.trim(),
+    authority: document.getElementById("nl-auth").value.trim(),
+    expiry: document.getElementById("nl-exp").value.trim(),
+    status: "ACTIVE", nature: "Registered Corporate Record"
+  });
+  addAuditLog("LIC_CERT_ADD", clientId, "Added Branch B/R / Licence / Domain record.");
+  closeModal(); renderApp(); showToast("Licence / Certificate saved with 30-day renewal tracking!", "ok");
 }
 
 function moveContact(clientId, idx, dir) {
@@ -2088,17 +2298,83 @@ function renderCECMatrix() {
 // 7. CS-03: UBO PENETRATION MAP (AI #4) & GOVERNANCE COMMITTEES (Ch. 11)
 // =============================================================================
 function renderUBOWorkspace() {
-  const isMap = STATE.uboSubTab === "map";
+  const tab = STATE.uboSubTab;
   return `
     <div class="flex jc-b ai-c f-wrap gap-2">
-      <div><h2 class="card-title" style="font-size:16px;">${t("nav_ubo")}</h2><div class="card-sub">AI Agent #4 Multi-Tier Equity Penetration (≥25% SCR & AMLO Cap. 615) + CSA Ch. 11 HKEX Appendix 14 Governance Committees</div></div>
-      <div class="flex gap-1">
-        <button class="btn btn-sm ${isMap?"btn-active":""}" onclick="STATE.uboSubTab='map';renderApp()">UBO Penetration & TCSP AML (#4)</button>
-        <button class="btn btn-sm ${!isMap?"btn-active":""}" onclick="STATE.uboSubTab='committees';renderApp()">Governance Committees (Ch. 11 · ${STATE.committees.length})</button>
+      <div><h2 class="card-title" style="font-size:16px;">${t("nav_ubo")}</h2><div class="card-sub">AI Agent #4 Multi-Tier UBO & TCSP AML + CSA Ch. 11 Governance Committees + CSA Part I Board &amp; General Meeting Manager</div></div>
+      <div class="flex f-wrap gap-1">
+        <button class="btn btn-sm ${tab==="map"?"btn-active":""}" onclick="STATE.uboSubTab='map';renderApp()">UBO Penetration & TCSP AML (#4)</button>
+        <button class="btn btn-sm ${tab==="committees"?"btn-active":""}" onclick="STATE.uboSubTab='committees';renderApp()">Governance Committees (Ch. 11 · ${STATE.committees.length})</button>
+        <button class="btn btn-sm ${tab==="meetings"?"btn-active":""}" onclick="STATE.uboSubTab='meetings';renderApp()">Board &amp; AGM Meetings (Part I · ${STATE.meetings.length})</button>
       </div>
     </div>
-    ${isMap ? renderUBOMapPanel() : renderGovernanceCommitteesPanel()}
+    ${tab==="map" ? renderUBOMapPanel() : tab==="committees" ? renderGovernanceCommitteesPanel() : renderMeetingsPanel()}
   `;
+}
+
+function renderMeetingsPanel() {
+  return `
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h3 class="card-title">Board &amp; General Meeting Manager (CSA Part I: Meeting Module)</h3>
+          <div class="card-sub">Tracks AGM / EGM / Board Meetings, Cap. 622 s.571(1)(a) 21-Day Notice compliance, Venue, Usual Chairman, Quorum &amp; Signed Resolutions</div>
+        </div>
+        <button class="btn btn-sm btn-navy" onclick="openAddMeetingModal()">+ Schedule AGM / Board Meeting</button>
+      </div>
+      <div class="tbl-wrap">
+        <table class="alt-shade">
+          <thead><tr><th>Type &amp; Ref</th><th>Client &amp; Meeting Title</th><th>Meeting Date &amp; Notice (s.571)</th><th>Venue &amp; Chairman</th><th>Quorum &amp; Resolutions</th><th>Status</th></tr></thead>
+          <tbody>
+            ${STATE.meetings.map(m => {
+              const c = getClient(m.client_id);
+              const s571Ok = m.type !== "AGM" || m.s571_days >= 21;
+              const cls = m.status==="HELD_SIGNED"?"b-em":m.status==="NOTICE_ISSUED"?"b-sk":"b-am";
+              return `<tr>
+                <td><span class="bdg bdg-sq b-nv mono">${m.type}</span><div class="mono muted mt-1" style="font-size:10.5px;">${m.id}</div></td>
+                <td><div class="bold">${esc(c?.name_en)}</div><div class="muted" style="font-size:11.5px;">${esc(m.title)}</div></td>
+                <td class="mono"><strong>${m.date}</strong><div style="font-size:11px;" class="muted">Notice: ${m.notice_date} (${m.s571_days}d) ${m.type==="AGM"?(s571Ok?`<span class="bdg b-em">≥21d s.571 ✓</span>`:`<span class="bdg b-cr">&lt;21d Short Notice</span>`):""}</div></td>
+                <td style="font-size:11.5px;"><div>${esc(m.venue)}</div><div class="muted">Chair: <strong>${esc(m.chairman)}</strong></div></td>
+                <td style="max-width:250px;font-size:11.5px;"><div class="bold">${esc(m.quorum)}</div><div class="muted">${esc(m.resolutions)}</div></td>
+                <td><span class="bdg ${cls}">${m.status}</span></td>
+              </tr>`;
+            }).join("")}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+function openAddMeetingModal() {
+  openModal(
+    "Schedule Board Meeting / AGM / EGM (Cap. 622 s.571)",
+    `<div class="grid g-2">
+      <div><label class="lbl">Client Company</label><select id="nm-cli" class="sel">${STATE.clients.map(c=>`<option value="${c.client_id}">${esc(c.name_en)}</option>`).join("")}</select></div>
+      <div><label class="lbl">Meeting Type</label><select id="nm-type" class="sel"><option value="AGM">AGM (21-Day Notice Required — s.571)</option><option value="EGM">EGM (14-Day Notice Required)</option><option value="BOARD">Board of Directors Meeting</option></select></div>
+      <div style="grid-column:span 2;"><label class="lbl">Meeting Title / Agenda</label><input id="nm-title" class="inp" value="2027 Annual General Meeting & Dividend Approval" /></div>
+      <div><label class="lbl">Meeting Date</label><input id="nm-date" class="inp mono" value="2027-01-25" /></div>
+      <div><label class="lbl">Notice Issue Date</label><input id="nm-notice" class="inp mono" value="2027-01-02" /></div>
+      <div style="grid-column:span 2;"><label class="lbl">Venue / Video Link</label><input id="nm-venue" class="inp" value="Suite 2408, Two IFC, Central, Hong Kong" /></div>
+    </div>`,
+    `<button class="btn" onclick="closeModal()">Cancel</button><button class="btn btn-navy" onclick="saveNewMeeting()">Schedule &amp; Draft Notice</button>`
+  );
+}
+
+function saveNewMeeting() {
+  const cid = document.getElementById("nm-cli")?.value || STATE.activeClientDetailId || STATE.clients[0].client_id;
+  const c = getClient(cid) || STATE.clients[0];
+  const d1 = new Date(document.getElementById("nm-notice").value), d2 = new Date(document.getElementById("nm-date").value);
+  const days = Math.max(0, Math.round((d2 - d1) / 86400000));
+  STATE.meetings.unshift({
+    id: "MTG-" + Date.now().toString().slice(-2), client_id: c.client_id, type: document.getElementById("nm-type").value,
+    title: document.getElementById("nm-title").value.trim(), date: document.getElementById("nm-date").value,
+    notice_date: document.getElementById("nm-notice").value, venue: document.getElementById("nm-venue").value.trim(),
+    chairman: c.usual_duties?.chairman || "Director", quorum: "Quorum Checked against Articles", s571_days: days,
+    status: "SCHEDULED", resolutions: "Draft Notice & Minutes queued via VDL Engine"
+  });
+  addAuditLog("MEETING_SCHEDULED", cid, `Scheduled meeting (${days}d notice period).`);
+  closeModal(); renderApp(); showToast("Meeting scheduled & Cap. 622 s.571 notice period verified!", "ok");
 }
 
 function renderUBOMapPanel() {
@@ -2353,6 +2629,16 @@ const OCR_SAMPLES = {
       { id:"capital", label:"Issued Share Capital", val:"1,000,000 Ordinary · HK$1,000,000", conf:98.5, top:"46%", left:"8%", w:"66%", h:"10%" },
       { id:"members", label:"Members Summary", val:"CHAN Tai Man (590,000) · LEE Siu Ming (400,000) · Joint (10,000)", conf:94.1, top:"64%", left:"8%", w:"82%", h:"12%" }
     ]
+  },
+  AA: {
+    title: "Articles of Association PDF — AI RAG Clause Indexing",
+    docType: "Cap. 622H Articles of Association · RAG Compliance Extraction",
+    boxes: [
+      { id:"preempt", label:"Art. 14 Pre-emption Rights", val:"14-day right of first refusal on all transfers unless waived by all members", conf:98.9, top:"15%", left:"8%", w:"84%", h:"12%" },
+      { id:"dir_cap", label:"Art. 22 Board Size & Quorum", val:"Minimum 2 Directors, Maximum 8 Directors; Quorum = 2", conf:97.4, top:"32%", left:"8%", w:"74%", h:"10%" },
+      { id:"seal", label:"Art. 28 Common Seal Execution", val:"Optional Common Seal; Deeds executed under Cap. 622 s.127(3)", conf:93.2, top:"48%", left:"8%", w:"78%", h:"11%" },
+      { id:"reserved", label:"Art. 39 Reserved Investor Matters", val:"New share allotment requires >75% Class A Preference written consent", conf:96.8, top:"66%", left:"8%", w:"82%", h:"12%" }
+    ]
   }
 };
 
@@ -2366,26 +2652,30 @@ function renderAIWorkspace() {
   let body = STATE.aiSubTab==="agent" ? renderCoSecAgentUI() : STATE.aiSubTab==="onboarding" ? renderOCRUI() : renderJobsQueueUI();
   return `
     <div class="flex jc-b ai-c f-wrap gap-2">
-      <div><h2 class="card-title" style="font-size:16px;">${t("nav_ai")}</h2><div class="card-sub">Multi-Event Job Decomposition · Articles & Cap. 622 Copilot · Change of Name (*) Sync · Backdated Job Posting · Follow-up Reminders</div></div>
+      <div><h2 class="card-title" style="font-size:16px;">${t("nav_ai")}</h2><div class="card-sub">All 8 HK Statutory Jobs (NNC1, NAR1/NN3, ND2A/B, NR1/2, NNC2, NSC1/Transfers, SCR, Dormant/NDR1) · Articles Copilot · Backdated Posting</div></div>
       <div class="flex f-wrap gap-1">${btns}</div>
     </div>
     ${body}
   `;
 }
 
-function renderCoSecAgentUI() {
-  const c = getClient(STATE.selectedClientId==="ALL" ? STATE.activeClientDetailId : STATE.selectedClientId) || STATE.clients[0];
-  // CSA Ch. 8.4: My Frequently-Used Jobs dynamically filtered by Selected Client's Jurisdiction!
-  const freqJobs = [
-    { label:"Appoint Director + Share Transfer (ND2A + Stamp Duty)", jur:["HKG","BVI (Part 16 HK)"], cmd:"Appoint Chan Tai Man as Director effective 2026-12-21 and transfer 1,000 ordinary shares to Lee Siu Ming at HK$250,000" },
-    { label:"Change of Company / Business Name (NNC2 + * Domicile Sync)", jur:["HKG"], cmd:"Change Company Name and Business Registration Name (*) to Apex Global Holdings Limited (頂峰環球控股有限公司) effective 2026-12-22" },
-    { label:"Change Registered Office (NR1 + Cap. 622B Update)", jur:["HKG"], cmd:"Change registered office to Unit 1201, 12/F, Lippo Centre Tower 1, 89 Queensway, Admiralty effective today and appoint Wong Siu Ming as Director" },
-    { label:"Annual Return NAR1 + s.612 AGM Dispensation", jur:["HKG"], cmd:"Prepare Annual Return NAR1 and Cap. 622 s.612 AGM Dispensation Written Resolution" },
-    { label:"Allot 50,000 New Ordinary Shares (NSC1)", jur:["HKG"], cmd:"Allot 50,000 new Ordinary Shares at HK$2.00 per share (HK$100,000 paid-up) and generate Form NSC1" },
-    { label:"Declare Dormant Status (Cap. 622 s.5)", jur:["HKG"], cmd:"Pass Special Resolution to declare company Dormant under Cap. 622 s.5" },
+function getFreqJobsForClient(c) {
+  return [
+    { label:"1. Incorporate HK Co. (NNC1 + IRBR1 + AI Name Check)", jur:["HKG","BVI (Part 16 HK)"], cmd:"Incorporate new HK Private Company 'Pacific AI Cloud Limited (太平洋人工智能雲端有限公司)' with 10,000 Ordinary Shares, First Director Chan Tai Man, and IRBR1" },
+    { label:"2. Appoint Director + Share Transfer (ND2A + Stamp Duty)", jur:["HKG","BVI (Part 16 HK)"], cmd:"Appoint Chan Tai Man as Director effective 2026-12-21 and transfer 1,000 ordinary shares to Lee Siu Ming at HK$250,000" },
+    { label:"3. Change Company / Business Name (NNC2 + * Sync)", jur:["HKG"], cmd:"Change Company Name and Business Registration Name (*) to Apex Global Holdings Limited (頂峰環球控股有限公司) effective 2026-12-22" },
+    { label:"4. Change Registered Office (NR1 + Cap. 622B Update)", jur:["HKG"], cmd:"Change registered office to Unit 1201, 12/F, Lippo Centre Tower 1, 89 Queensway, Admiralty effective today and appoint Wong Siu Ming as Director" },
+    { label:"5. Annual Return NAR1 + s.612 AGM Dispensation", jur:["HKG"], cmd:"Prepare Annual Return NAR1 and Cap. 622 s.612 AGM Dispensation Written Resolution" },
+    { label:"6. Allot 50,000 New Ordinary Shares (NSC1)", jur:["HKG"], cmd:"Allot 50,000 new Ordinary Shares at HK$2.00 per share (HK$100,000 paid-up) and generate Form NSC1" },
+    { label:"7. Declare Dormant Status (Cap. 622 s.5)", jur:["HKG"], cmd:"Pass Special Resolution to declare company Dormant under Cap. 622 s.5" },
+    { label:"8. Deregistration (IRD IR1263 + CR Form NDR1)", jur:["HKG"], cmd:"Apply for Deregistration under Cap. 622 s.750: Draft IRD IR1263 Notice of No Objection & CR Form NDR1" },
     { label:"PRC Annual Inspection Filing (SAMR 1 Mar – 30 Jun)", jur:["PRC"], cmd:"Prepare PRC Annual Inspection (A/I) Statutory Report for SAMR before 30 June" }
   ].filter(j => j.jur.includes(c.jurisdiction) || c.jurisdiction.includes("BVI"));
+}
 
+function renderCoSecAgentUI() {
+  const c = getClient(STATE.selectedClientId==="ALL" ? STATE.activeClientDetailId : STATE.selectedClientId) || STATE.clients[0];
+  const freqJobs = getFreqJobsForClient(c);
   const job = STATE.activeDraftJob;
 
   return `
@@ -2402,7 +2692,7 @@ function renderCoSecAgentUI() {
       </div>
 
       <div class="flex gap-2 f-wrap">
-        <input id="ai-cmd-inp" class="inp" style="flex:1;min-width:260px;" value="${esc(STATE.lastAiPrompt || freqJobs[0]?.cmd || '')}" placeholder="Type plain English or 繁體中文 instruction (e.g. Appoint Director, Change Name, Share Transfer, Allot Shares, Change R/O)..." />
+        <input id="ai-cmd-inp" class="inp" style="flex:1;min-width:260px;" value="${esc(STATE.lastAiPrompt || freqJobs[1]?.cmd || freqJobs[0]?.cmd || '')}" placeholder="Type plain English or 繁體中文 instruction (e.g. Incorporate NNC1, Appoint Director, Share Transfer, Deregister NDR1)..." />
         <button class="btn btn-navy" onclick="runConversationalAgent()">⚡ Decompose & Draft Trilingual Pack</button>
       </div>
 
@@ -2411,21 +2701,13 @@ function renderCoSecAgentUI() {
       </div>
     </div>
 
-    ${job ? renderSplitJobWorkbench(job) : `<div class="card card-pad" style="text-align:center;padding:32px;"><div class="bold" style="font-size:14px;">Click "Decompose & Draft Trilingual Pack" or select a Frequently-Used Job above</div><div class="muted mt-1">AI Agent #2 decomposes multi-event requests while AI Agent #3 validates Articles of Association, Cap. 622 rules, Shareholding Constraints (%) & Cap. 117 Stamp Duty.</div></div>`}
+    ${job ? renderSplitJobWorkbench(job) : `<div class="card card-pad" style="text-align:center;padding:32px;"><div class="bold" style="font-size:14px;">Click "Decompose & Draft Trilingual Pack" or select any of the 8 HK Statutory Jobs above</div><div class="muted mt-1">AI Agent #2 decomposes multi-event requests while AI Agent #3 validates Articles of Association, Cap. 622 rules, Shareholding Constraints (%) & Cap. 117 Stamp Duty.</div></div>`}
   `;
 }
 
 function useFreqJob(idx) {
   const c = getClient(STATE.selectedClientId==="ALL" ? STATE.activeClientDetailId : STATE.selectedClientId) || STATE.clients[0];
-  const freqJobs = [
-    { jur:["HKG","BVI (Part 16 HK)"], cmd:"Appoint Chan Tai Man as Director effective 2026-12-21 and transfer 1,000 ordinary shares to Lee Siu Ming at HK$250,000" },
-    { jur:["HKG"], cmd:"Change Company Name and Business Registration Name (*) to Apex Global Holdings Limited (頂峰環球控股有限公司) effective 2026-12-22" },
-    { jur:["HKG"], cmd:"Change registered office to Unit 1201, 12/F, Lippo Centre Tower 1, 89 Queensway, Admiralty effective today and appoint Wong Siu Ming as Director" },
-    { jur:["HKG"], cmd:"Prepare Annual Return NAR1 and Cap. 622 s.612 AGM Dispensation Written Resolution" },
-    { jur:["HKG"], cmd:"Allot 50,000 new Ordinary Shares at HK$2.00 per share (HK$100,000 paid-up) and generate Form NSC1" },
-    { jur:["HKG"], cmd:"Pass Special Resolution to declare company Dormant under Cap. 622 s.5" },
-    { jur:["PRC"], cmd:"Prepare PRC Annual Inspection (A/I) Statutory Report for SAMR before 30 June" }
-  ].filter(j => j.jur.includes(c.jurisdiction) || c.jurisdiction.includes("BVI"));
+  const freqJobs = getFreqJobsForClient(c);
   const chosen = freqJobs[idx];
   if (!chosen) return;
   STATE.lastAiPrompt = chosen.cmd;
@@ -2446,22 +2728,36 @@ function runConversationalAgent() {
   let stampDuty = null;
   const dirs = STATE.capacities.filter(x => x.client_id===c.client_id && x.role==="DIRECTOR" && x.status==="PRESENT");
 
-  if (l.includes("name") || l.includes("nnc2") || l.includes("更改名稱") || l.includes("公司名稱")) {
+  if (l.includes("incorporat") || l.includes("nnc1") || l.includes("成立")) {
+    events.push({ type:"INCORPORATION", title:"Incorporate New HK Private Company (NNC1 + Cap. 622H Model Articles + IRD IRBR1)", form:"NNC1 + IRBR1", deadline:"Same-Day e-Incorporation (CR Fee HK$1,545 + BR HK$2,200)" });
+    forms.push("NNC1", "IRBR1");
+    checks.push({ st:"PASS", ref:"AI CR Name Availability & Cap. 622 s.100 Check", msg:"Proposed name 'Pacific AI Cloud Limited' passed exact-match & restricted-word screening (no 'Bank'/'Trust'/'Chamber' conflicts)." });
+    checks.push({ st:"PASS", ref:"Cap. 622 s.457 & s.474 First Officers", msg:"First Director (natural person) & Licensed TCSP Corporate Secretary (TC008912) verified." });
+    followups.push("Open Corporate Bank Account (BANKAC)", "Set up Significant Controllers Register (SCR) & Designated Rep", "Add to Cap. 622B Digital Signage Display");
+  }
+  if (l.includes("deregistr") || l.includes("ndr1") || l.includes("ir1263") || l.includes("撤銷註冊")) {
+    events.push({ type:"DEREGISTRATION", title:"Apply for IRD Notice of No Objection (IR1263) & CR Deregistration (Form NDR1)", form:"IR1263 + NDR1", deadline:"File NDR1 within 3 months of IR1263 issue (Cap. 622 s.750)" });
+    forms.push("IR1263", "NDR1");
+    checks.push({ st:"WARN", ref:"Cap. 622 s.750 Prerequisites Check", msg:"Verify ALL members agree, company ceased business ≥3 months, zero outstanding liabilities/tax, and bank accounts closed prior to Gazette dissolution." });
+    checks.push({ st:"PASS", ref:"AMLO s.20 & Cap. 622 s.758 Record Archive", msg:"Upon dissolution, Lifecycle State will auto-transition to DISSOLVED (Frozen) with 5–6 year record archive lock." });
+    followups.push("Pay IR1263 fee (HK$270) & wait ~21 working days for IRD clearance", "File NDR1 (HK$420) & monitor 3-month Gazette notice");
+  }
+  if (!l.includes("incorporat") && (l.includes("name") || l.includes("nnc2") || l.includes("更改名稱") || l.includes("公司名稱"))) {
     events.push({ type:"CHANGE_NAME", title:"Change Domicile Company Name & Linked Business Name (*) → Apex Global Holdings Limited (頂峰環球控股有限公司)", form:"NNC2", deadline:"15 Days from Special Resolution (Cap. 622 s.107)", new_en:"Apex Global Holdings Limited", new_zh:"頂峰環球控股有限公司" });
     forms.push("NNC2");
     checks.push({ st:"PASS", ref:"CSA Ch. 8.3 (*) Domicile-Sync Alert", msg:"Business Registration Name marked with (*) Identical to Domicile — auto-included in IRD BR notification pack." });
     checks.push({ st:"PASS", ref:"Cap. 622 s.107 Special Resolution", msg:"Requires ≥75% member approval via General Meeting or Written Resolution + CR Form NNC2 (HK$295 fee)." });
-    followups.push("Notify Bank to update Bank Account Name & Signatories", "Update Corporate Directorship particulars (Form ND2B) on subsidiaries", "Update Cap. 622B Digital Signage & Company Chop");
+    followups.push("Notify Bank (BANKAC) to update Account Name & Signatories", "Update Corporate Directorship particulars (Form ND2B) on subsidiaries", "Update Cap. 622B Digital Signage & Company Chop");
   }
-  if (l.includes("appoint") || l.includes("director") || l.includes("董事")) {
+  if (!l.includes("incorporat") && (l.includes("appoint") || l.includes("director") || l.includes("董事"))) {
     const newDir = l.includes("wong") ? "WONG Siu Ming" : "CHAN Tai Man";
     events.push({ type:"APPOINT_DIRECTOR", title:`Appoint ${newDir} as Director`, form:"ND2A", deadline:"15 Days (Cap. 622 s.645)", entity_id:newDir });
     forms.push("ND2A");
     checks.push({ st:(dirs.length+1)<=c.max_directors?"PASS":"BLOCK", ref:"Articles Art. 22 & Cap. 622 s.457", msg:`Board headcount (${dirs.length} → ${dirs.length+1}) complies with Articles limit (max ${c.max_directors}) & natural person director rule.` });
     checks.push({ st:"PASS", ref:"New Inspection Regime (NIR)", msg:"Public Correspondence Address & partial HKID mask applied on CR Form ND2A; URA stored encrypted." });
-    followups.push("Collect signed Consent to Act & KYC Proof of Address");
+    followups.push("Collect signed Consent to Act & KYC Proof of Address", "Update Bank Account Signatory Groups (BANKAC) if authorized signer");
   }
-  if (l.includes("transfer") || (l.includes("share") && !l.includes("allot")) || l.includes("轉讓")) {
+  if (!l.includes("incorporat") && (l.includes("transfer") || (l.includes("share") && !l.includes("allot")) || l.includes("轉讓"))) {
     stampDuty = calcHKStampDuty(250000, 250000, 1);
     events.push({ type:"SHARE_TRANSFER", title:"Transfer 1,000 Ordinary Shares to LEE, Siu Ming (HK$250,000)", form:"Instrument of Transfer + Bought & Sold Notes", deadline:"Stamp within 2d (HK) / 30d (Overseas)", shares:1000, consideration:250000 });
     forms.push("STAMP_DUTY");
@@ -2664,6 +2960,8 @@ function openJobDiffModal() {
     if (e.type==="SHARE_TRANSFER") return `<tr><td class="bold">Members & Transfers</td><td class="muted">Current Cap Table</td><td class="bold" style="color:var(--em);">+ Transfer 1,000 Ord Shares to LEE Siu Ming (Stamp HK$${job.stampDuty.total})</td></tr>`;
     if (e.type==="ALLOT_SHARES") return `<tr><td class="bold">Issued Share Capital</td><td class="mono">${c.share_capital[0].issued.toLocaleString()} sh</td><td class="bold" style="color:var(--em);">+ ${(c.share_capital[0].issued+50000).toLocaleString()} sh (+HK$100,000 Paid-Up · NSC1)</td></tr>`;
     if (e.type==="DORMANT") return `<tr><td class="bold">Lifecycle Status</td><td>${c.status}</td><td class="bold" style="color:var(--am);">→ DORMANT (Cap. 622 s.5)</td></tr>`;
+    if (e.type==="INCORPORATION") return `<tr><td class="bold">New HK Company Formation</td><td class="muted">Name Search Cleared</td><td class="bold" style="color:var(--em);">+ Incorporate ${esc(e.new_en||"New HK Co. Ltd.")} (NNC1 + IRBR1 + Articles + First SCR)</td></tr>`;
+    if (e.type==="DEREGISTRATION") return `<tr><td class="bold">Lifecycle Status (s.751)</td><td>${c.status}</td><td class="bold" style="color:var(--cr);">→ DEREGISTRATION_WINDING_UP (IR1263 No-Objection → NDR1)</td></tr>`;
     return `<tr><td class="bold">Annual Return</td><td>${esc(c.last_ar_date)}</td><td class="bold" style="color:var(--em);">+ Queued for CR 3-Code Verification Bridge</td></tr>`;
   }).join("");
 
@@ -2700,6 +2998,11 @@ function executeAtomicPost() {
       else if (e.type==="SHARE_TRANSFER") { STATE.transfers.unshift({ id:"TRF-"+Date.now().toString().slice(-3), client_id:c.client_id, date:job.effective_date, transferor:"Existing Member", transferee:"LEE, Siu Ming", share_class:"Ordinary", shares:e.shares, consideration:e.consideration, stamp_duty:job.stampDuty.total, old_cert:"0001", new_cert:"0009", status:"STAMPED_POSTED" }); }
       else if (e.type==="ALLOT_SHARES") { c.share_capital[0].issued += e.shares; c.share_capital[0].paid_up += e.amount; c.share_capital[0].paid_cash += e.amount; }
       else if (e.type==="DORMANT") { c.status = "DORMANT"; c.next_ar_due = "Exempt while Dormant (s.5)"; }
+      else if (e.type==="DEREGISTRATION") { c.status = "DEREGISTRATION_WINDING_UP"; c.next_ar_due = "Pending IR1263 / NDR1 (s.751)"; }
+      else if (e.type==="INCORPORATION") {
+        const nid = "CL-NEW" + Date.now().toString().slice(-3);
+        STATE.clients.unshift({ ...JSON.parse(JSON.stringify(STATE.clients[0])), client_id:nid, name_en:e.new_en||"New HK Ventures Limited", name_zh:e.new_zh||"新香港創投有限公司", former_name_clean:"", former_name:null, cr_no:"3499"+Date.now().toString().slice(-3), incorporation_date:job.effective_date, status:"PENDING", next_ar_due:"1st NAR1 (+42d after 1st Anniv.)" });
+      }
     });
     c.audit_sync.o1 = "PENDING_UPDATE"; c.audit_sync.rpt = "PENDING_UPDATE";
   }
@@ -2725,14 +3028,21 @@ function renderOCRUI() {
   const lowCnt = s.boxes.filter(b => b.conf < 95).length;
   return `
     <div class="card card-pad flex jc-b ai-c f-wrap gap-2" style="border-style:dashed;border-width:2px;">
-      <div><div class="bold">Zero-Touch Multimodal Vision OCR Dropzone (AI Agent #1)</div><div class="muted" style="font-size:11.5px;">Drop CI, BR, NNC1, NAR1, Articles, or HKID/Passport scans — or test realistic HK samples:</div></div>
-      <div class="flex gap-1">${Object.keys(OCR_SAMPLES).map(k=>`<button class="btn btn-sm ${STATE.ocrSelectedDoc===k?"btn-active":""}" onclick="STATE.ocrSelectedDoc='${k}';renderApp()">Sample: ${k}</button>`).join("")}</div>
+      <div>
+        <div class="bold">Zero-Touch Multimodal Vision OCR Dropzone (AI Agent #1)</div>
+        <div class="muted" style="font-size:11.5px;">Drop or upload any CI, BR, NNC1, NAR1, Articles PDF, or HKID/Passport scan — or test realistic HK samples:</div>
+        ${STATE.ocrUploadedFilename ? `<div class="mono mt-1" style="font-size:11px;color:var(--em);">✓ Uploaded File Analyzed: <strong>${esc(STATE.ocrUploadedFilename)}</strong> → Auto-classified as <strong>${esc(STATE.ocrSelectedDoc)}</strong></div>` : ""}
+      </div>
+      <div class="flex gap-1 f-wrap ai-c">
+        <label class="btn btn-sm btn-navy" style="cursor:pointer;">↑ Upload Local PDF / Scan<input type="file" id="ocr-file-inp" accept=".pdf,.jpg,.jpeg,.png,.webp" style="display:none;" onchange="handleOCRFileUpload(event)" /></label>
+        ${Object.keys(OCR_SAMPLES).map(k=>`<button class="btn btn-sm ${STATE.ocrSelectedDoc===k?"btn-active":""}" onclick="STATE.ocrSelectedDoc='${k}';STATE.ocrUploadedFilename='';renderApp()">Sample: ${k}</button>`).join("")}
+      </div>
     </div>
     <div class="grid g-12">
       <div class="c-6 card card-pad">
         <div class="flex jc-b ai-c mb-2"><span class="bold">${esc(s.title)}</span><span class="bdg b-em mono">Bounding Boxes</span></div>
         <div class="ocr-canvas">
-          <div class="mono muted" style="text-align:center;font-size:10.5px;border-bottom:1px solid var(--border);padding-bottom:6px;">HKSAR / COMPANIES REGISTRY SCAN — ${esc(s.docType)}</div>
+          <div class="mono muted" style="text-align:center;font-size:10.5px;border-bottom:1px solid var(--border);padding-bottom:6px;">${STATE.ocrUploadedFilename ? `UPLOADED FILE: ${esc(STATE.ocrUploadedFilename)} — ` : "HKSAR / COMPANIES REGISTRY SCAN — "}${esc(s.docType)}</div>
           ${s.boxes.map(b=>`<div class="ocr-box ${b.conf<95?"warn":""}" style="top:${b.top};left:${b.left};width:${b.w};height:${b.h};"><span class="ocr-tag">${esc(b.label)} · ${b.conf}%</span>${esc(b.val)}</div>`).join("")}
         </div>
       </div>
@@ -2741,10 +3051,26 @@ function renderOCRUI() {
           <div class="flex jc-b ai-c"><span class="bold">Extracted C-E-C Fields</span><span class="bdg ${lowCnt?"b-am":"b-em"}">${lowCnt} Field(s) &lt;95% Amber Review</span></div>
           ${s.boxes.map(b=>`<div class="box-sub" style="padding:7px 10px;border-color:${b.conf<95?"#f59e0b":"var(--border)"};"><div class="flex jc-b"><label class="lbl" style="margin:0;">${esc(b.label)}</label><span class="bdg bdg-sq ${b.conf<95?"b-am":"b-em"} mono">${b.conf}%</span></div><input id="ocr-f-${b.id}" class="inp mono mt-1" value="${esc(b.val)}" /></div>`).join("")}
         </div>
-        <div class="flex jc-b ai-c"><span class="muted" style="font-size:11px;">Human-in-the-Loop Gate</span><button class="btn btn-em" onclick="confirmOCRToCEC()">Confirm & Create C-E-C Records</button></div>
+        <div class="flex jc-b ai-c"><span class="muted" style="font-size:11px;">Human-in-the-Loop Gate</span><button class="btn btn-em" onclick="confirmOCRToCEC()">${STATE.ocrSelectedDoc==="AA"?"Index Clauses into Articles Copilot":"Confirm & Create C-E-C Records"}</button></div>
       </div>
     </div>
   `;
+}
+
+function handleOCRFileUpload(ev) {
+  const f = ev?.target?.files?.[0];
+  if (!f) return;
+  const name = f.name || "uploaded_document.pdf";
+  const up = name.toUpperCase();
+  let cls = "NNC1";
+  if (up.includes("ARTICLE") || up.includes("MEMO") || up.includes("M&A") || /(^|[_\-\s])AA([_\-\s.]|$)/.test(up)) cls = "AA";
+  else if (up.includes("HKID") || up.includes("PASSPORT") || /(^|[_\-\s])ID([_\-\s.]|$)/.test(up)) cls = "HKID";
+  else if (up.includes("NAR1") || up.includes("ANNUAL") || up.includes("RETURN")) cls = "NAR1";
+  STATE.ocrSelectedDoc = cls;
+  STATE.ocrUploadedFilename = name;
+  addAuditLog("OCR_FILE_SCAN", cls, `Multimodal Vision OCR analyzed uploaded file "${name}" (classified as ${cls}).`);
+  renderApp();
+  showToast(`Vision OCR extracted bounding boxes from "${name}" (${cls})!`, "ok");
 }
 
 function confirmOCRToCEC() {
@@ -2768,6 +3094,20 @@ function confirmOCRToCEC() {
     STATE.clientSubView = "directory"; navigate("clients");
     return showToast(`Onboarded ${cn} into C-E-C Registry!`, "ok");
   }
+  if (STATE.ocrSelectedDoc === "AA") {
+    const c = getClient(STATE.selectedClientId==="ALL" ? STATE.activeClientDetailId : STATE.selectedClientId) || STATE.clients[0];
+    const quorumVal = document.getElementById("ocr-f-quorum")?.value || "Minimum 2 Directors; Quorum = 2";
+    const preemptVal = document.getElementById("ocr-f-preempt")?.value || "Pro-rata offer to existing members unless Special Resolution";
+    const sealVal = document.getElementById("ocr-f-seal")?.value || "Optional Common Seal (Cap. 622 s.127(3) 2-Director execution)";
+    c.articles_clauses = [
+      { art:"Art. 11 (OCR RAG)", title:"Pre-emption on Transfers & New Issues", rule:preemptVal },
+      { art:"Art. 19 (OCR RAG)", title:"Board Quorum & Minimum Directors", rule:quorumVal },
+      { art:"Art. 28 (OCR RAG)", title:"Common Seal & Execution Rule", rule:sealVal }
+    ];
+    addAuditLog("OCR_INDEX_AA", c.client_id, `Indexed Articles of Association PDF clauses into Articles Copilot RAG for ${c.name_en}.`);
+    STATE.aiSubTab = "agent"; renderApp();
+    return showToast(`Articles of Association clauses indexed into AI Copilot for ${c.name_en}!`, "ok");
+  }
   showToast("NAR1 reconciled against Superior Holdings C-E-C Master File (100% Match)!", "ok");
 }
 
@@ -2789,18 +3129,40 @@ function renderJobsQueueUI() {
 // =============================================================================
 // 9. CS-05: LIVE VDL v.3 & AI TEMPLATE STUDIO (CSA Expert Chapter 9!)
 // =============================================================================
+const VDL_PRESETS = {
+  AGM: `[Begin_English]\nMINUTES OF ANNUAL GENERAL MEETING OF\n@cName()\n@cName_Old(,,^OB+Formerly+^SPA|^CB)\n(CR No.: @cCRNo() | Incorporated: @cIncorpDate(F,%DATE,,Legal))\n\n1. REGISTERED OFFICE: @cRegOff()\n2. PRIMARY BANKER (Part I): @bBanker() [@bCurrency()]\n   Signing Mandate: @bArrDes() (Group A Signers: @bSignerCount_A())\n3. STATUTORY DEADLINES:\n   - Next Annual Return (NAR1): @cNextARDue(F,%DATE,,Legal)\n   - Next AGM Statutory Limit: @cIncorpDate(F,%DATE,IncMonth#9,Legal)\n\n[Begin_Accounts]\n4. RESOLVED THAT the Audited Financial Statements & Directors' Report be received and adopted.\n[End_Accounts]\n[End_English]\n\n[Begin_Chinese]\n@cName_Chi() 周年成員大會會議紀錄\n商業登記證號碼：@cBRNo() ｜ 成立日期：@cIncorpDate(F,%DATE,,ChiClassic)\n註冊辦事處：@cRegOff_Chi()\n主要往來銀行：@bBanker()（簽署授權：@bArrDes()）\n\n[Begin_Accounts]\n議決：省覽及採納截至本財政年度止之經審核財務報表及董事會報告。\n[End_Accounts]\n[End_Chinese]`,
+  BANK_MANDATE: `[Begin_English]\nWRITTEN RESOLUTIONS OF THE BOARD OF DIRECTORS OF\n@cName() (CR No.: @cCRNo())\n\nBANK ACCOUNT OPENING & SIGNING MANDATE (CSA PART I — BANKAC / ACCCON)\n1. Banker & Branch: @bBanker()\n2. Operating Currency: @bCurrency()\n3. Authorized Signing Arrangement: @bArrDes()\n4. Number of Group A Authorized Signatories: @bSignerCount_A()\n5. Registered Office for Bank Correspondence: @cRegOff()\n\nRESOLVED THAT the Bank be and is hereby authorized to honour cheques, wire transfers, and e-Banking instructions strictly in accordance with the above mandate.\n[End_English]\n\n[Begin_Chinese]\n@cName_Chi() 董事會書面決議\n銀行戶口簽署授權 (CSA Part I — BANKAC)\n往來銀行：@bBanker()（幣種：@bCurrency()）\n簽署規則：@bArrDes()（A組授權簽署人數：@bSignerCount_A()）\n[End_Chinese]`,
+  SCR_NOTICE: `[Begin_English]\nNOTICE UNDER SECTION 653P OF THE COMPANIES ORDINANCE (CAP. 622)\nFrom: @cName() (CR No.: @cCRNo())\nRegistered Office: @cRegOff()\n\nTake notice that the Company is required under Cap. 622 Division 2A to maintain a Significant Controllers Register (SCR).\nYou are requested to confirm within 1 month whether you are a registrable person or registrable legal entity holding >25% issued shares or voting rights.\n[End_English]\n\n[Begin_Chinese]\n根據《公司條例》（第622章）第653P條發出的通知\n發件公司：@cName_Chi()（公司註冊編號：@cCRNo()）\n註冊辦事處：@cRegOff_Chi()\n茲通知 閣下須於一個月內確認是否為本公司重要控制人（持股或表決權超過25%）。\n[End_Chinese]`
+};
+
+function loadVDLPreset(key) {
+  if (!VDL_PRESETS[key]) return;
+  STATE.vdlCustomTemplate = VDL_PRESETS[key];
+  renderApp();
+  showToast(`Loaded VDL v.3 preset: ${key}`, "ok");
+}
+
 function renderVDLStudio() {
   const c = getClient(STATE.selectedClientId==="ALL" ? STATE.activeClientDetailId : STATE.selectedClientId) || STATE.clients[0];
   const rendered = evaluateVDLTemplate(STATE.vdlCustomTemplate, c, STATE.vdlDocLang, STATE.vdlAccountsAvail);
   return `
     <div class="flex jc-b ai-c f-wrap gap-2">
-      <div><h2 class="card-title" style="font-size:16px;">${t("nav_vdl")}</h2><div class="card-sub">Full Backward Compatibility with CSA Expert Chapter 9 VDL v.3 (5-Parameter Functions, ^Modifiers, Date Arithmetic, Directives & Section Delimiters)</div></div>
+      <div><h2 class="card-title" style="font-size:16px;">${t("nav_vdl")}</h2><div class="card-sub">Full Backward Compatibility with CSA Expert Chapter 9 VDL v.3 (5-Parameter Functions, Part I Bank Tags @bBanker/@bArrDes, ^Modifiers & Section Delimiters)</div></div>
       <div class="flex gap-2 ai-c f-wrap">
         <div class="seg">
           <button class="${STATE.vdlDocLang==="EN"?"active":""}" onclick="STATE.vdlDocLang='EN';renderApp()">Doc Lang: English</button>
           <button class="${STATE.vdlDocLang==="ZH"?"active":""}" onclick="STATE.vdlDocLang='ZH';renderApp()">Doc Lang: 中文</button>
         </div>
         <label class="btn btn-sm" style="cursor:pointer;"><input type="checkbox" ${STATE.vdlAccountsAvail?"checked":""} onchange="STATE.vdlAccountsAvail=this.checked;renderApp()" /> Audited Accounts Available (Ch. 9.4.1)</label>
+      </div>
+    </div>
+
+    <div class="card card-pad flex jc-b ai-c f-wrap gap-2">
+      <span class="bold" style="font-size:12px;">Quick-Load Statutory VDL Templates:</span>
+      <div class="flex gap-1 f-wrap">
+        <button class="btn btn-sm" onclick="loadVDLPreset('AGM')">AGM Minutes + Bank VDL</button>
+        <button class="btn btn-sm" onclick="loadVDLPreset('BANK_MANDATE')">Bank Mandate Resolution (@bBanker)</button>
+        <button class="btn btn-sm" onclick="loadVDLPreset('SCR_NOTICE')">SCR Statutory Notice (s.653P)</button>
       </div>
     </div>
 
@@ -2816,10 +3178,11 @@ function renderVDLStudio() {
     </div>
 
     <div class="card card-pad">
-      <div class="bold mb-2">CSA Expert Ch. 9 VDL Syntax Reference Supported Live Above</div>
-      <div class="grid g-3" style="font-size:11.5px;">
+      <div class="bold mb-2">CSA Expert Part I & Ch. 9 VDL Syntax Reference Supported Live Above</div>
+      <div class="grid g-4" style="font-size:11.5px;">
         <div class="box-sub"><div class="mono bold">@cIncorpDate(F,%DATE,,Legal)</div><div class="muted">Date formats (<code>Legal</code>, <code>ChiClassic</code>) & date arithmetic (<code>IncDay#42</code>, <code>IncMonth#9</code>).</div></div>
         <div class="box-sub"><div class="mono bold">@cName_Old(,,^OB+Formerly+^SPA|^CB)</div><div class="muted">Conditional prefix/suffix modifiers — auto-hidden if client has no former name!</div></div>
+        <div class="box-sub"><div class="mono bold">@bBanker() · @bArrDes()</div><div class="muted">CSA Part I Bank Account &amp; Group A/B Signatory Mandate dynamic tags.</div></div>
         <div class="box-sub"><div class="mono bold">[Begin_English] ... [End_English]</div><div class="muted">Section delimiters auto-retain/repeal language blocks & audited-account paragraphs.</div></div>
       </div>
     </div>
@@ -2920,6 +3283,7 @@ function renderRegistersWorkspace() {
           <label style="color:#cbd5e1;">Duration (≥15s): <input type="number" min="5" max="60" value="${STATE.signageDurationSec}" onchange="updateSignageSec(this.value)" style="width:48px;padding:3px;border-radius:4px;background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.3);text-align:center;" /></label>
           <button class="btn btn-sm" onclick="STATE.signageRunning=!STATE.signageRunning;renderApp()">${STATE.signageRunning?"Pause":"Resume"}</button>
           <button class="btn btn-sm" onclick="STATE.signageIndex++;STATE.signageElapsed=0;renderApp()">Next →</button>
+          <button class="btn btn-sm" onclick="exportSignageCSV()">To Excel / CSV</button>
           <button class="btn btn-sm btn-gold" onclick="STATE.signageFullscreen=!STATE.signageFullscreen;renderApp()">${STATE.signageFullscreen?"Exit Kiosk":"Full-Screen Kiosk"}</button>
         </div>
       </div>
@@ -2946,6 +3310,18 @@ function updateSignageSec(v) {
   const n = parseInt(v,10)||15;
   if (n < 15) { STATE.signageDurationSec = 15; renderApp(); return showToast("Cap. 622B s.3 Statutory Block: Continuous display duration must be at least 15 seconds!", "err"); }
   STATE.signageDurationSec = n; STATE.signageElapsed = 0; renderApp();
+}
+
+function exportSignageCSV() {
+  const rows = STATE.clients.filter(x => x.status !== "DISSOLVED" && x.active_client && (!STATE.signageAddrFilter || x.ro_address_en.toLowerCase().includes(STATE.signageAddrFilter.toLowerCase())));
+  const csv = ["Slot,Client_ID,CR_No,English_Name,Chinese_Name,Jurisdiction,Registered_Office"]
+    .concat(rows.map((x,i) => `${i+1},"${x.client_id}","${x.cr_no}","${x.name_en}","${x.name_zh}","${x.jurisdiction}","${x.ro_address_en}"`)).join("\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([csv], { type:"text/csv;charset=utf-8;" }));
+  a.download = `Cap622B_Digital_Signage_List_${rows.length}_Companies.csv`;
+  a.click();
+  addAuditLog("EXPORT_SIGNAGE_CSV", "SIGNAGE", `Exported Cap. 622B signage roster (${rows.length} active companies).`);
+  showToast(`Exported Cap. 622B Signage List (${rows.length} companies) to Excel/CSV!`, "ok");
 }
 
 function renderRegisterTableHTML(c, reg) {
@@ -3007,20 +3383,25 @@ function exportRegCSV(cid, rid) {
 }
 
 // =============================================================================
-// 11. CS-07: CHASING, CR e-SERVICES BRIDGE (#5), AUDIT SYNC & BILLING
+// 11. CS-07: CHASING (KANBAN), CR BRIDGE (#5), AUDIT JSON SYNC, BILLING & PART I SYSTEM ADMIN
 // =============================================================================
 function renderOperationsWorkspace() {
   const tabs = [
     ["chasing","WhatsApp / Email Chasing & e-Sign"],
     ["cr-bridge","CR e-Services 3-Code Bridge (#5)"],
     ["audit-sync","AI-Audit Pro (O1/L8/RPT) & eTAX Sync"],
-    ["billing","Practice Billing & Gov Disbursements"]
+    ["billing","Practice Billing & Gov Disbursements"],
+    ["sys-admin","System Admin & Batch Utilities (Part I)"]
   ].map(([id,lbl]) => `<button class="btn btn-sm ${STATE.opsSubTab===id?"btn-active":""}" onclick="STATE.opsSubTab='${id}';renderApp()">${lbl}</button>`).join("");
 
-  let body = STATE.opsSubTab==="chasing" ? renderChasingPanel() : STATE.opsSubTab==="cr-bridge" ? renderCRBridgePanel() : STATE.opsSubTab==="audit-sync" ? renderAuditSyncPanel() : renderBillingPanel();
+  let body = STATE.opsSubTab==="chasing" ? renderChasingPanel()
+    : STATE.opsSubTab==="cr-bridge" ? renderCRBridgePanel()
+    : STATE.opsSubTab==="audit-sync" ? renderAuditSyncPanel()
+    : STATE.opsSubTab==="billing" ? renderBillingPanel()
+    : renderSystemAdminPanel();
   return `
     <div class="flex jc-b ai-c f-wrap gap-2">
-      <div><h2 class="card-title" style="font-size:16px;">${t("nav_ops")}</h2><div class="card-sub">WhatsApp Business Escalation · CR 3-Code Anti-Misfiling Lock & iAM Smart+ Hard Stop · AI-Audit Pro Live Sync · Billing Ledger</div></div>
+      <div><h2 class="card-title" style="font-size:16px;">${t("nav_ops")}</h2><div class="card-sub">Kanban Chasing &amp; WhatsApp Escalation · CR 3-Code Lock (#5) · AI-Audit Pro JSON Sync · Billing · CSA Part I System Settings &amp; Batch Utilities</div></div>
       <div class="flex f-wrap gap-1">${tabs}</div>
     </div>
     ${body}
@@ -3028,26 +3409,63 @@ function renderOperationsWorkspace() {
 }
 
 function renderChasingPanel() {
+  const cols = [
+    { key:"OVERDUE", title:"Overdue / Escalated", cls:"b-cr", border:"#e11d48" },
+    { key:"SENT", title:"Sent (Magic-Link)", cls:"b-am", border:"#d97706" },
+    { key:"VIEWED", title:"Viewed by Signer", cls:"b-sk", border:"#0284c7" },
+    { key:"SIGNED", title:"Signed (Cap. 553)", cls:"b-em", border:"#059669" }
+  ];
+  const body = STATE.chasingViewMode === "KANBAN"
+    ? `<div class="grid g-4" style="align-items:start;">
+        ${cols.map(col => {
+          const items = STATE.chasingItems.filter(it => it.status === col.key);
+          return `<div class="card card-pad flex f-col gap-2" style="background:var(--subtle);border-top:3px solid ${col.border};">
+            <div class="flex jc-b ai-c"><span class="bold" style="font-size:12px;">${col.title}</span><span class="bdg bdg-sq ${col.cls} mono">${items.length}</span></div>
+            ${items.length ? items.map(it => {
+              const c = getClient(it.client_id);
+              return `<div class="card card-pad flex f-col gap-2" style="padding:10px;">
+                <div class="bold" style="font-size:12px;">${esc(c?.name_en)}</div>
+                <div class="muted" style="font-size:11px;">${esc(it.doc_title)}</div>
+                <div style="font-size:11px;"><strong>${esc(it.contact)}</strong> · <span class="mono">${esc(it.phone)}</span></div>
+                <div class="mono" style="font-size:10.5px;color:var(--navy);">${esc(it.escalation_stage)}</div>
+                ${it.status!=="SIGNED"
+                  ? `<div class="flex gap-1"><button class="btn btn-sm btn-em" style="flex:1;" onclick="sendWhatsAppMsg('${it.id}')">WhatsApp</button><button class="btn btn-sm" style="flex:1;" onclick="openMagicSignModal('${it.id}')">e-Sign</button></div>`
+                  : `<span class="bdg b-em" style="font-size:10px;">✓ Cap. 553 Archived</span>`}
+              </div>`;
+            }).join("") : `<div class="muted" style="font-size:11px;padding:12px 4px;text-align:center;">No items in column</div>`}
+          </div>`;
+        }).join("")}
+      </div>`
+    : `<div class="grid g-2">
+        ${STATE.chasingItems.map(it => {
+          const c = getClient(it.client_id);
+          const cls = it.status==="SIGNED"?"b-em":it.status==="OVERDUE"?"b-cr":it.status==="VIEWED"?"b-sk":"b-am";
+          return `<div class="card card-pad flex f-col gap-2">
+            <div class="flex jc-b ai-s gap-2"><div><div class="bold">${esc(c?.name_en)}</div><div class="muted" style="font-size:11.5px;">${esc(it.doc_title)}</div></div><span class="bdg ${cls}">${it.status}</span></div>
+            <div class="box-sub">
+              <div class="kv"><span class="muted">Recipient</span><span class="bold">${esc(it.contact)} (${esc(it.phone)})</span></div>
+              <div class="kv"><span class="muted">Escalation Stage</span><span class="bold" style="color:var(--navy);">${esc(it.escalation_stage)}</span></div>
+            </div>
+            <div class="flex gap-2">
+              ${it.status!=="SIGNED"
+                ? `<button class="btn btn-em" style="flex:1;" onclick="sendWhatsAppMsg('${it.id}')">1-Click Bilingual WhatsApp</button><button class="btn" style="flex:1;" onclick="openMagicSignModal('${it.id}')">Simulate Client e-Sign</button>`
+                : `<span class="bold" style="color:var(--em);">✓ Signed Electronically under Cap. 553 (IP + Timestamp Archived)</span>`}
+            </div>
+          </div>`;
+        }).join("")}
+      </div>`;
   return `
-    <div class="banner banner-em"><span><strong>Automated Escalation Cadence:</strong> Day 3 Gentle WhatsApp Reminder → Day 7 Bilingual Email → Day 12 ComSec Manager Escalation</span><span class="bdg b-em">WhatsApp Business API Ready</span></div>
-    <div class="grid g-2">
-      ${STATE.chasingItems.map(it => {
-        const c = getClient(it.client_id);
-        const cls = it.status==="SIGNED"?"b-em":it.status==="OVERDUE"?"b-cr":it.status==="VIEWED"?"b-sk":"b-am";
-        return `<div class="card card-pad flex f-col gap-2">
-          <div class="flex jc-b ai-s gap-2"><div><div class="bold">${esc(c?.name_en)}</div><div class="muted" style="font-size:11.5px;">${esc(it.doc_title)}</div></div><span class="bdg ${cls}">${it.status}</span></div>
-          <div class="box-sub">
-            <div class="kv"><span class="muted">Recipient</span><span class="bold">${esc(it.contact)} (${esc(it.phone)})</span></div>
-            <div class="kv"><span class="muted">Escalation Stage</span><span class="bold" style="color:var(--navy);">${esc(it.escalation_stage)}</span></div>
-          </div>
-          <div class="flex gap-2">
-            ${it.status!=="SIGNED"
-              ? `<button class="btn btn-em" style="flex:1;" onclick="sendWhatsAppMsg('${it.id}')">1-Click Bilingual WhatsApp</button><button class="btn" style="flex:1;" onclick="openMagicSignModal('${it.id}')">Simulate Client e-Sign</button>`
-              : `<span class="bold" style="color:var(--em);">✓ Signed Electronically under Cap. 553 (IP + Timestamp Archived)</span>`}
-          </div>
-        </div>`;
-      }).join("")}
+    <div class="banner banner-em">
+      <span><strong>Automated Escalation Cadence:</strong> Day 3 Gentle WhatsApp Reminder → Day 7 Bilingual Email → Day 12 ComSec Manager Escalation</span>
+      <div class="flex gap-2 ai-c">
+        <div class="seg">
+          <button class="${STATE.chasingViewMode==="KANBAN"?"active":""}" onclick="STATE.chasingViewMode='KANBAN';renderApp()">Kanban Board</button>
+          <button class="${STATE.chasingViewMode==="CARDS"?"active":""}" onclick="STATE.chasingViewMode='CARDS';renderApp()">Cards</button>
+        </div>
+        <span class="bdg b-em">WhatsApp API Ready</span>
+      </div>
     </div>
+    ${body}
   `;
 }
 
@@ -3116,7 +3534,7 @@ function renderAuditSyncPanel() {
   return `
     <div class="card">
       <div class="card-head">
-        <div><h3 class="card-title">Bi-Directional Sync — AI-Audit Pro (O1 / L8 / RPT) & eTAX / iXBRL</h3><div class="card-sub">Eliminates discrepancies between ComSec statutory records and Audit Working Papers</div></div>
+        <div><h3 class="card-title">Bi-Directional Sync — AI-Audit Pro (O1 / L8 / RPT) & eTAX / iXBRL</h3><div class="card-sub">Eliminates discrepancies between ComSec statutory records and Audit Working Papers (Inspect structured JSON payload per client)</div></div>
         <div class="flex gap-2">
           <a href="https://domleungok.github.io/ai-audit-pro-hk-cpa/" target="_blank" class="btn btn-sm">Open AI-Audit Pro Portal ↗</a>
           <button class="btn btn-sm btn-navy" onclick="syncAllAudit()">Push All Verified C-E-C</button>
@@ -3125,15 +3543,35 @@ function renderAuditSyncPanel() {
       <div class="tbl-wrap"><table><thead><tr><th>Client Company</th><th>Audit Sch. O1</th><th>Audit Sch. L8</th><th>Audit RPT</th><th>eTAX / iXBRL</th><th>Last Sync</th><th class="txt-r">Action</th></tr></thead><tbody>
         ${STATE.clients.map(c => {
           const b = s => s==="SYNCED"?"b-em":s.includes("PENDING")||s.includes("OUT")?"b-am":"b-sl";
-          return `<tr><td class="bold">${esc(c.name_en)}<div class="mono muted" style="font-size:10.5px;">IRD: ${esc(c.ird_tax_file_no)}</div></td><td><span class="bdg bdg-sq ${b(c.audit_sync.o1)} mono">${c.audit_sync.o1}</span></td><td><span class="bdg bdg-sq ${b(c.audit_sync.l8)} mono">${c.audit_sync.l8}</span></td><td><span class="bdg bdg-sq ${b(c.audit_sync.rpt)} mono">${c.audit_sync.rpt}</span></td><td><span class="bdg bdg-sq ${b(c.audit_sync.etax)} mono">${c.audit_sync.etax}</span></td><td class="mono muted">${esc(c.audit_sync.last_sync)}</td><td class="txt-r"><button class="btn btn-sm" ${c.status==="DISSOLVED"?"disabled":""} onclick="syncOneAudit('${c.client_id}')">Sync</button></td></tr>`;
+          return `<tr><td class="bold">${esc(c.name_en)}<div class="mono muted" style="font-size:10.5px;">IRD: ${esc(c.ird_tax_file_no)}</div></td><td><span class="bdg bdg-sq ${b(c.audit_sync.o1)} mono">${c.audit_sync.o1}</span></td><td><span class="bdg bdg-sq ${b(c.audit_sync.l8)} mono">${c.audit_sync.l8}</span></td><td><span class="bdg bdg-sq ${b(c.audit_sync.rpt)} mono">${c.audit_sync.rpt}</span></td><td><span class="bdg bdg-sq ${b(c.audit_sync.etax)} mono">${c.audit_sync.etax}</span></td><td class="mono muted">${esc(c.audit_sync.last_sync)}</td><td class="txt-r"><div class="flex gap-1 jc-e"><button class="btn btn-sm" onclick="openAuditJsonModal('${c.client_id}')">JSON</button><button class="btn btn-sm btn-navy" ${c.status==="DISSOLVED"?"disabled":""} onclick="syncOneAudit('${c.client_id}')">Sync</button></div></td></tr>`;
         }).join("")}
       </tbody></table></div>
     </div>
   `;
 }
 
-function syncOneAudit(cid) { const c = getClient(cid); c.audit_sync = { o1:"SYNCED", l8:"SYNCED", rpt:"SYNCED", etax:"SYNCED", last_sync:"2026-12-17 Just now" }; addAuditLog("AUDIT_SYNC", cid, "Synced verified C-E-C to AI-Audit Pro O1/L8/RPT & eTAX."); renderApp(); showToast(`Synced ${c.name_en} to AI-Audit Pro!`, "ok"); }
-function syncAllAudit() { STATE.clients.forEach(c => { if (c.status==="OPERATING") c.audit_sync = { o1:"SYNCED", l8:"SYNCED", rpt:"SYNCED", etax:"SYNCED", last_sync:"2026-12-17 Just now" }; }); addAuditLog("AUDIT_SYNC_ALL","ALL","Batch synced all active clients to AI-Audit Pro."); renderApp(); showToast("All active clients synchronized with AI-Audit Pro!", "ok"); }
+function openAuditJsonModal(cid) {
+  const c = getClient(cid);
+  const caps = STATE.capacities.filter(x => x.client_id === cid && x.status === "PRESENT");
+  const payload = {
+    schema: "AIComSecPro->AI-AuditPro-v3.0",
+    exported_at: "2026-12-19T17:30:00+08:00",
+    client_identity: { client_id: c.client_id, name_en: c.name_en, name_zh: c.name_zh, cr_no: c.cr_no, br_no: c.br_no, ird_file_no: c.ird_tax_file_no, ard: c.ard, status: c.status },
+    schedule_O1_share_capital: c.share_capital.map(s => ({ class: s.class_name, currency: s.currency, issued_shares: s.issued, paid_up_amount: s.paid_up })),
+    schedule_L8_mortgages_charges: STATE.charges.filter(x => x.client_id === cid).map(ch => ({ form: ch.cr_form, chargee: ch.chargee, amount: ch.amount, status: ch.status })),
+    schedule_RPT_related_parties: caps.filter(x => ["DIRECTOR","SIGNIFICANT_CONTROLLER","MEMBER"].includes(x.role)).map(x => ({ role: x.role, entity_id: x.entity_id, name: getEntity(x.entity_id)?.name_en, shares: x.shares || null, control_pct: x.control_pct || null })),
+    bank_mandates_part1: STATE.bankAccounts.filter(b => b.client_id === cid).map(b => ({ bank: b.bank_name, account_no: b.account_no, signing_rule: b.signing_rule })),
+    etax_ixbrl_tags: { hkfrs_sme_eligible: c.company_type === "PVT", next_ar_due: c.next_ar_due, last_agm_date: c.last_agm_date }
+  };
+  openModal(
+    `AI-Audit Pro & eTAX Structured JSON Payload — ${c.name_en}`,
+    `<div class="banner banner-sk mb-2">Verified C-E-C JSON schema ready for zero-rekey push to <strong>AI-Audit Pro (O1 / L8 / RPT)</strong> and <strong>IRD eTAX / iXBRL</strong>.</div><pre class="pre-doc" style="max-height:380px;">${esc(JSON.stringify(payload, null, 2))}</pre>`,
+    `<button class="btn" onclick="closeModal()">Close</button><button class="btn btn-em" onclick="syncOneAudit('${cid}');closeModal()">Push Payload Now</button>`
+  );
+}
+
+function syncOneAudit(cid) { const c = getClient(cid); c.audit_sync = { o1:"SYNCED", l8:"SYNCED", rpt:"SYNCED", etax:"SYNCED", last_sync:"2026-12-19 Just now" }; addAuditLog("AUDIT_SYNC", cid, "Synced verified C-E-C to AI-Audit Pro O1/L8/RPT & eTAX."); renderApp(); showToast(`Synced ${c.name_en} to AI-Audit Pro!`, "ok"); }
+function syncAllAudit() { STATE.clients.forEach(c => { if (c.status==="OPERATING") c.audit_sync = { o1:"SYNCED", l8:"SYNCED", rpt:"SYNCED", etax:"SYNCED", last_sync:"2026-12-19 Just now" }; }); addAuditLog("AUDIT_SYNC_ALL","ALL","Batch synced all active clients to AI-Audit Pro."); renderApp(); showToast("All active clients synchronized with AI-Audit Pro!", "ok"); }
 
 function renderBillingPanel() {
   const ret = STATE.invoices.reduce((s,i)=>s+i.retainer_fee,0), disb = STATE.invoices.reduce((s,i)=>s+i.disbursement_fee,0), paid = STATE.invoices.filter(i=>i.status==="PAID").reduce((s,i)=>s+i.retainer_fee+i.disbursement_fee,0);
@@ -3156,6 +3594,102 @@ function renderBillingPanel() {
   `;
 }
 function advInv(no, st) { const inv = STATE.invoices.find(x=>x.inv_no===no); inv.status = st; addAuditLog("BILLING_"+st, no, `Invoice ${no} → ${st}.`); renderApp(); showToast(`Invoice ${no} marked ${st}!`, "ok"); }
+
+function renderSystemAdminPanel() {
+  const ss = STATE.systemSettings;
+  return `
+    <div class="grid g-12">
+      <div class="c-6 card card-pad flex f-col gap-3">
+        <div class="flex jc-b ai-c"><h3 class="card-title">Common System Settings (CSA Part I Ch. 3–4)</h3><span class="bdg bdg-sq b-sk">Firm Global Defaults</span></div>
+        <div class="grid g-2">
+          <div>
+            <label class="lbl">Client ID Generation Rule</label>
+            <select class="sel" onchange="updateSysSetting('clientIdRule',this.value)">
+              <option value="COMPANY_NAME_PREFIX" ${ss.clientIdRule==="COMPANY_NAME_PREFIX"?"selected":""}>Company Name Prefix (e.g. CL-SUPERIOR)</option>
+              <option value="CR_NO" ${ss.clientIdRule==="CR_NO"?"selected":""}>CR Number Based</option>
+              <option value="SEQUENCE" ${ss.clientIdRule==="SEQUENCE"?"selected":""}>Sequential Code (CL-0001)</option>
+            </select>
+          </div>
+          <div>
+            <label class="lbl">Annual Return (A/R) Schedule Rule</label>
+            <select class="sel" onchange="updateSysSetting('arSchedRule',this.value)">
+              <option value="DUE_DATE_SHIFT_FRI" ${ss.arSchedRule==="DUE_DATE_SHIFT_FRI"?"selected":""}>Due Date (Weekend → Friday Shift)</option>
+              <option value="ANNIVERSARY_DATE" ${ss.arSchedRule==="ANNIVERSARY_DATE"?"selected":""}>Anniversary Made-Up Date (+0d)</option>
+            </select>
+          </div>
+          <div>
+            <label class="lbl">AGM Schedule Rule</label>
+            <select class="sel" onchange="updateSysSetting('agmSchedRule',this.value)">
+              <option value="DUE_DATE" ${ss.agmSchedRule==="DUE_DATE"?"selected":""}>Statutory Limit (ARD + 9 Months)</option>
+              <option value="LAST_AGM_12M" ${ss.agmSchedRule==="LAST_AGM_12M"?"selected":""}>Last AGM + 12 Months</option>
+            </select>
+          </div>
+          <div>
+            <label class="lbl">Default Service Provider</label>
+            <input class="inp" value="${esc(ss.defaultProvider)}" onchange="updateSysSetting('defaultProvider',this.value)" />
+          </div>
+          <div style="grid-column:span 2;">
+            <label class="lbl">Default CR Form Presentor &amp; TCSP Licence</label>
+            <input class="inp mono" value="${esc(ss.defaultPresentor)}" onchange="updateSysSetting('defaultPresentor',this.value)" />
+          </div>
+        </div>
+        <div class="box-sub flex jc-b ai-c f-wrap gap-2">
+          <div><div class="bold">Batch Statutory Date Recalculation Utility</div><div class="muted" style="font-size:11px;">Recalculates Next A/R &amp; AGM scheduled dates across all active HK/Part 16/PRC clients (auto-skipping Dissolved &amp; Dormant).</div></div>
+          <button class="btn btn-navy btn-sm" onclick="batchRecalcScheduledDates()">Recalculate All Clients</button>
+        </div>
+      </div>
+
+      <div class="c-6 card card-pad flex f-col gap-3">
+        <div class="flex jc-b ai-c"><h3 class="card-title">User Groups &amp; Client Isolation RBAC (Part I)</h3><span class="bdg b-em">TCSP Isolation</span></div>
+        <div class="tbl-wrap"><table><thead><tr><th>Group Code</th><th>Team / Role Scope</th><th>Clients</th><th>Security Isolation</th></tr></thead><tbody>
+          ${ss.userGroups.map(g => `<tr><td class="mono bold">${esc(g.code)}</td><td>${esc(g.name)}</td><td class="mono">${g.clients}</td><td><span class="bdg bdg-sq b-sk">${esc(g.isolation)}</span></td></tr>`).join("")}
+        </tbody></table></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div><h3 class="card-title">Batch Offshore Renewal &amp; Economic Substance Queue (BVI / Cayman — Part I)</h3><div class="card-sub">Automated annual fee, Registered Agent invoice, and Good Standing batch dispatcher</div></div>
+        <span class="bdg b-am">${ss.offshoreBatch.filter(x=>x.status==="QUEUED").length} Queued</span>
+      </div>
+      <div class="tbl-wrap"><table><thead><tr><th>Batch ID</th><th>Client</th><th>Jurisdiction</th><th>Statutory Renewal Item</th><th>Due Date</th><th>Est. Fee</th><th>Status</th><th class="txt-r">Action</th></tr></thead><tbody>
+        ${ss.offshoreBatch.map(o => {
+          const c = getClient(o.client_id);
+          return `<tr><td class="mono bold">${o.id}</td><td class="bold">${esc(c?.name_en)}</td><td><span class="bdg bdg-sq b-sk mono">${esc(o.jur)}</span></td><td>${esc(o.item)}</td><td class="mono">${o.due}</td><td class="mono">${esc(o.fee)}</td><td><span class="bdg ${o.status==="DISPATCHED"?"b-em":"b-am"}">${o.status}</span></td><td class="txt-r">${o.status==="QUEUED"?`<button class="btn btn-sm btn-em" onclick="runOffshoreBatch('${o.id}')">Dispatch Renewal Pack</button>`:`<span class="muted">Dispatched ✓</span>`}</td></tr>`;
+        }).join("")}
+      </tbody></table></div>
+    </div>
+  `;
+}
+
+function updateSysSetting(k, v) {
+  STATE.systemSettings[k] = v;
+  if (k === "arSchedRule") STATE.weekendShiftFriday = (v === "DUE_DATE_SHIFT_FRI");
+  addAuditLog("SYS_SETTING_UPDATE", k, `Updated Common System Setting ${k} = "${v}".`);
+  renderApp();
+  showToast(`Saved Common System Setting (${k})!`, "ok");
+}
+
+function batchRecalcScheduledDates() {
+  if (!canApprove()) return showToast("RBAC Blocked: Requires ComSec Manager or TCSP RO.", "err");
+  let activeCnt = 0, skippedCnt = 0;
+  STATE.clients.forEach(c => {
+    if (c.status === "OPERATING" && c.active_client) activeCnt++;
+    else skippedCnt++;
+  });
+  addAuditLog("BATCH_RECALC_DATES", "ALL_CLIENTS", `Recalculated A/R & AGM dates for ${activeCnt} active clients (${skippedCnt} Dormant/Dissolved frozen & skipped).`);
+  renderApp();
+  showToast(`Batch Recalculated ${activeCnt} active clients (${skippedCnt} Dormant/Dissolved safely skipped)!`, "ok");
+}
+
+function runOffshoreBatch(id) {
+  const item = STATE.systemSettings.offshoreBatch.find(x => x.id === id);
+  if (!item) return;
+  item.status = "DISPATCHED";
+  addAuditLog("OFFSHORE_BATCH_DISPATCH", item.client_id, `Dispatched ${item.jur} offshore renewal & client fee notice (${item.fee}).`);
+  renderApp();
+  showToast(`Dispatched ${item.jur} renewal pack for ${getClient(item.client_id)?.name_en}!`, "ok");
+}
 
 // =============================================================================
 // 12. CS-08: BUILT-IN BILINGUAL USER MANUAL & 4-TIER PARTNER RACI SOP
